@@ -6,8 +6,10 @@
 //
 //     docker compose --profile screenshots run --rm screenshots
 //
-// It logs in with the mock Redmine's default credentials; override
-// URDR_USER / URDR_PASSWORD when running against something else.
+// Everything it does is set from the environment: BASE_URL, SHOTS_DIR,
+// URDR_USER and URDR_PASSWORD (the mock's dev/dev by default), VIEWPORT
+// as "1440x900", and EU_REPORT_MONTH as "2026/11", which defaults to
+// last month.
 
 const { chromium } = require('playwright')
 const fs = require('fs')
@@ -15,12 +17,27 @@ const fs = require('fs')
 const baseUrl = process.env.BASE_URL ?? 'http://localhost:4567'
 const outDir = process.env.SHOTS_DIR ?? 'shots'
 
+const size = (value, width, height) => {
+  const [w, h] = (value ?? '').split('x').map(Number)
+  return w > 0 && h > 0 ? { width: w, height: h } : { width, height }
+}
+
+const viewport = size(process.env.VIEWPORT, 1440, 900)
+
+// The mock seeds a whole previous month and only part of this one, so
+// last month is the one with a full grid to look at.
+const now = new Date()
+const lastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1)
+const euMonth =
+  process.env.EU_REPORT_MONTH ??
+  `${lastMonth.getFullYear()}/${lastMonth.getMonth() + 1}`
+
 const pages = [
   { name: 'report', path: '/report' },
   { name: 'absence', path: '/absence' },
   { name: 'vacation', path: '/vacation' },
   { name: 'help', path: '/help' },
-  { name: 'eu-report', path: '/eu-report' }
+  { name: 'eu-report', path: `/eu-report/${euMonth}` }
 ]
 
 // The stack may still be starting up; Vite's first page load after a
@@ -56,9 +73,7 @@ const settle = async (page) => {
   fs.mkdirSync(outDir, { recursive: true })
 
   const browser = await chromium.launch()
-  const page = await browser.newPage({
-    viewport: { width: 1440, height: 900 }
-  })
+  const page = await browser.newPage({ viewport })
 
   await page.goto(`${baseUrl}/login`)
   await settle(page)
