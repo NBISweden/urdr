@@ -1,4 +1,4 @@
-FROM node:26.0.0-alpine AS build
+FROM node:26.13.1-alpine AS build
 
 COPY .git /tmp/.git
 
