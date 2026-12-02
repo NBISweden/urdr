@@ -1406,7 +1406,6 @@ Other button classes are defined further down together with other classes for th
   max-width: 24rem;
   overflow: hidden;
   text-overflow: ellipsis;
-  /* A collapsed border would not travel with the sticky cell. */
   box-shadow: inset -1px 0 0 hsl(0deg 0% 90%);
 }
 
