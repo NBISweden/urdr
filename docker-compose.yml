@@ -71,8 +71,11 @@ services:
     network_mode: host
     working_dir: /work
     command: sh -c 'npm ci --no-audit --no-fund && npm run --silent screenshots'
+    # Bare names pass through from the shell running compose.
     environment:
       - BASE_URL=http://localhost:4567
+      - EU_REPORT_MONTH
+      - VIEWPORT
     volumes:
       - ./e2e:/work
       - e2e-node-modules:/work/node_modules
