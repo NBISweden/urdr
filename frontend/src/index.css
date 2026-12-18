@@ -1368,6 +1368,12 @@ Other button classes are defined further down together with other classes for th
   margin-top: 1rem;
 }
 
+.eu-report-error {
+  font-size: 1.2rem;
+  margin-top: 1rem;
+  color: hsl(10deg 91% 22%);
+}
+
 .eu-report-month {
   font-size: 1.4rem;
   margin: 1rem 0 0;

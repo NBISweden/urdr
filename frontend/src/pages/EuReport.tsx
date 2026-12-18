@@ -91,6 +91,7 @@ export const EuReport = () => {
   );
   const [rows, setRows] = useState<IssueRow[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [hoveredWeek, setHoveredWeek] = useState<string | null>(null);
   const [toastList, setToastList] = useState<ToastMsg[]>([]);
 
@@ -121,14 +122,26 @@ export const EuReport = () => {
 
     const loadMonth = async () => {
       setIsLoading(true);
+      setLoadFailed(false);
+      let failed = false;
       const entries: FetchedTimeEntry[] = await getTimeEntries(
         undefined,
         month,
         endOfMonth(month),
         context,
-        "me"
+        "me",
+        () => {
+          failed = true;
+        }
       );
       if (didCancel) return;
+      // A partial month would understate the report, so show nothing.
+      if (failed) {
+        setRows([]);
+        setLoadFailed(true);
+        setIsLoading(false);
+        return;
+      }
       // buildRows awaits the issue subjects, so the month may have
       // changed again by the time it resolves.
       const builtRows = await buildRows(entries ?? []);
@@ -256,7 +269,12 @@ export const EuReport = () => {
       </header>
       <main className="page-wrapper">
         <h2 className="eu-report-month">{formatDate(month, "MMMM yyyy")}</h2>
-        {!isLoading && rows.length === 0 && (
+        {loadFailed && (
+          <p role="alert" className="eu-report-error">
+            The reported time could not be loaded. Please try again later.
+          </p>
+        )}
+        {!isLoading && !loadFailed && rows.length === 0 && (
           <p className="eu-report-info">
             No time reported in {formatDate(month, "MMMM yyyy")}.
           </p>

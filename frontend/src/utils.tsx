@@ -189,7 +189,8 @@ export const getTimeEntries = async (
   from_date: Date,
   to_date: Date,
   context: AuthContextValue,
-  user_id?: string
+  user_id?: string,
+  onError?: () => void
 ): Promise<FetchedTimeEntry[]> => {
   // The ofset param is used to get all time_entries
   // from the api, as the limit per batch is 100
@@ -225,6 +226,8 @@ export const getTimeEntries = async (
       }
       allEntries.push(...entries.time_entries);
     } else {
+      // A failed request leaves an incomplete answer, not an empty one.
+      onError?.();
       gotTotal = true;
     }
   }
