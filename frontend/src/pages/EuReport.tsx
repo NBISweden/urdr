@@ -35,10 +35,22 @@ type IssueRow = {
 // Redmine caps a query at 100 issues, so ask for the subjects in batches.
 const issueBatchSize = 100;
 
+// Date truncates a fractional year or month, and turns a year like
+// 999999 into an Invalid Date.
+const minYear = 2000;
+const maxYear = 2100;
+
 const monthFromParams = (params: { year?: string; month?: string }) => {
   const yearnum = Number(params.year);
   const monthnum = Number(params.month);
-  if (!isNaN(yearnum) && yearnum > 0 && monthnum >= 1 && monthnum <= 12) {
+  if (
+    Number.isInteger(yearnum) &&
+    yearnum >= minYear &&
+    yearnum <= maxYear &&
+    Number.isInteger(monthnum) &&
+    monthnum >= 1 &&
+    monthnum <= 12
+  ) {
     return new Date(yearnum, monthnum - 1, 1);
   }
   return null;
