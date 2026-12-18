@@ -93,13 +93,25 @@ sqlite3 backend/mock-database.db <backend/sql/mock-users-groups.sql
 ### Screenshot runs
 
 With the stack running, this captures a full-page screenshot of every page
-listed in the `pages` array in `e2e/screeshots.js`. The screenshots are stored
-in `e2e/shots/` (log in happens with the mock's `dev`/`dev` by default;
-override with `URDR_USER` / `URDR_PASSWORD`):
+listed in the `pages` array in `e2e/screenshots.js`. The screenshots are
+stored in `e2e/shots/`:
 
 ```shell
 docker compose --profile screenshots run --rm screenshots
 ```
+
+The run is configured from the environment, so another month or a wider
+window needs no edit:
+
+```shell
+EU_REPORT_MONTH=2026/11 VIEWPORT=1920x1080 \
+    docker compose --profile screenshots run --rm screenshots
+```
+
+`URDR_USER` and `URDR_PASSWORD` default to the mock's `dev`/`dev`,
+`EU_REPORT_MONTH` to last month and `VIEWPORT` to `1440x900`. The EU
+report's month grid is around 22 weekday columns, so it needs a
+`VIEWPORT` of about `2200x1200` before the whole table fits.
 
 The playwright version in `e2e/package.json` must match the image tag
 of the `screenshots` service in `docker-compose.yml`.
