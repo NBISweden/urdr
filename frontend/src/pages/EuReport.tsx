@@ -40,6 +40,10 @@ const issueBatchSize = 100;
 const minYear = 2000;
 const maxYear = 2100;
 
+const monthPath = (date: Date) => {
+  return `/eu-report/${date.getFullYear()}/${date.getMonth() + 1}`;
+};
+
 const monthFromParams = (params: { year?: string; month?: string }) => {
   const yearnum = Number(params.year);
   const monthnum = Number(params.month);
@@ -101,6 +105,12 @@ export const EuReport = () => {
         timeout: 10000,
         message: "Invalid year or month in URL. Reverting to this month.",
       });
+      // Rewrite the URL too, so it keeps step with what is shown. The
+      // month is already the current one unless the URL was followed
+      // from another month, and setting it again would reload it.
+      const fallback = startOfMonth(new Date());
+      if (!isSameMonth(fallback, month)) setMonth(fallback);
+      navigate(monthPath(fallback), { replace: true });
     } else if (!isSameMonth(urlMonth, month)) {
       setMonth(urlMonth);
     }
@@ -217,7 +227,7 @@ export const EuReport = () => {
     if (isSameMonth(newDate, month)) return;
     const newMonth = startOfMonth(newDate);
     setMonth(newMonth);
-    navigate(`/eu-report/${newMonth.getFullYear()}/${newMonth.getMonth() + 1}`);
+    navigate(monthPath(newMonth));
   };
 
   // The weekly report is where hours actually get edited, so a date is a
