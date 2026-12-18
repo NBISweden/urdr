@@ -179,6 +179,16 @@ export const EuReport = () => {
     // A time entry carries only the issue id, never its subject.
     const subjects = await fetchIssueSubjects(issueIds, context);
 
+    // The hours are still right without a subject, so only warn.
+    const unnamed = issueIds.filter((issueId) => !(issueId in subjects));
+    if (unnamed.length > 0) {
+      addToast({
+        type: "warning",
+        timeout: 10000,
+        message: `The names of ${unnamed.length} issues could not be loaded.`,
+      });
+    }
+
     return issueIds
       .map((issueId) => {
         const hoursByDate: { [date: string]: number } = {};
