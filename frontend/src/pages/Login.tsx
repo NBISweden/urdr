@@ -43,11 +43,10 @@ export const Login = () => {
             type="text"
             id="username"
             value={username}
-            placeholder="e.g. lisas"
             autoFocus
             onChange={(event) => setUsername(event.target.value)}
           />
-          <label htmlFor="Password" className="login-label">
+          <label htmlFor="password" className="login-label">
             Redmine password
           </label>
           <input
@@ -55,7 +54,6 @@ export const Login = () => {
             type="password"
             id="password"
             value={password}
-            placeholder="e.g. usePasswordManagers<3"
             onChange={(event) => setPassword(event.target.value)}
           />
           {errorCode && <LoginError code={errorCode} />}
