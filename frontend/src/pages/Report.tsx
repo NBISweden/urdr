@@ -14,7 +14,10 @@ import {
 } from "@dnd-kit/sortable";
 import {
   format as formatDate,
+  getISOWeek,
   getISOWeekYear,
+  getISOWeeksInYear,
+  startOfISOWeek,
   setISOWeek,
   isPast,
   isToday,
@@ -45,7 +48,7 @@ import {
 } from "../utils";
 import { TimeTravel } from "../components/TimeTravel";
 import { useAuth } from "../components/AuthProvider";
-import { useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { ClimbingBoxLoader } from "react-spinners";
 import warning from "../icons/exclamation-triangle.svg";
 import check from "../icons/check.svg";
@@ -59,6 +62,22 @@ const beforeUnloadHandler = (event: BeforeUnloadEvent) => {
   event.returnValue = "";
 };
 
+const weekPath = (day: Date) =>
+  `/report/${getISOWeekYear(day)}/${getISOWeek(day)}`;
+
+const weekFromParams = (year?: string, week?: string) => {
+  if (!year || !week || !/^\d{4}$/.test(year) || !/^\d{1,2}$/.test(week)) {
+    return null;
+  }
+  // Use the same year range as the EU report. January 4 is always in ISO week 1.
+  const y = Number(year);
+  const w = Number(week);
+  if (y < 2000 || y > 2100) return null;
+  const jan4 = new Date(y, 0, 4);
+  if (w < 1 || w > getISOWeeksInYear(jan4)) return null;
+  return setISOWeek(jan4, w);
+};
+
 // The report page
 export const Report = () => {
   const [recentIssues, setRecentIssues] = useState<IssueActivityPair[]>([]);
@@ -70,54 +89,37 @@ export const Report = () => {
   const [timeEntries, setTimeEntries] = useState<FetchedTimeEntry[]>([]);
   const [newTimeEntries, setNewTimeEntries] = useState<TimeEntry[]>([]);
   const [toastList, setToastList] = useState<ToastMsg[]>([]);
-  const [weekTravelDay, setWeekTravelDay] = useState<Date>(new Date());
-  const [currentWeekArray, setCurrentWeekArray] = useState(
-    getFullWeek(new Date())
-  );
   const [showUnsavedWarning, setShowUnsavedWarning] = useState(false);
   const [showHidden, setShowHidden] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [showTotalHours, setShowTotalHours] = useState(false);
   const [draggedFav, setDraggedFav] = useState<IssueActivityPair | null>(null);
   const context = useAuth();
-  const urlparams = useParams();
+  const { year, week } = useParams();
+  const navigate = useNavigate();
   const gitBranch = process.env.GIT_BRANCH;
   const gitHash = process.env.GIT_HASH;
 
-  // Effect only run on first render to check if the user has entered
-  // a valid year and week in URL.
+  // Keep the displayed dates and the request range in sync with browser history.
+  const urlDay = React.useMemo(() => weekFromParams(year, week), [year, week]);
+  const monday = startOfISOWeek(urlDay ?? new Date()).getTime();
+  const currentWeekArray = React.useMemo(
+    () => getFullWeek(new Date(monday)),
+    [monday]
+  );
+  const weekTravelDay = currentWeekArray[0];
+
   useEffect(() => {
-    // Take today's date as default.
-    let day = new Date();
-
-    // Check if the URL contains a valid year and week number
-    // If yes, use that for the date.
-    // If not, display a warning message and revert to current year/week.
-    const yearnum = Number(urlparams.year);
-    const weeknum = Number(urlparams.week);
-    if (
-      !isNaN(yearnum) &&
-      yearnum > 0 &&
-      !isNaN(weeknum) &&
-      weeknum >= 1 &&
-      weeknum <= 53
-    ) {
-      day = setISOWeek(new Date(yearnum, 7, 7), weeknum);
-    } else {
-      setToastList([
-        ...toastList,
-        {
-          type: "warning",
-          timeout: 10000,
-          message: "Invalid year or week in URL. Reverting to today.",
-        },
-      ]);
-    }
-
-    // Update "time travel variables" with the resulting date.
-    setWeekTravelDay(day);
-    setCurrentWeekArray(getFullWeek(day));
-  }, []);
+    if (urlDay) return;
+    setToastList([
+      {
+        type: "warning",
+        timeout: 10000,
+        message: "Invalid year or week in URL. Reverting to today.",
+      },
+    ]);
+    navigate(weekPath(weekTravelDay), { replace: true });
+  }, [urlDay, weekTravelDay, navigate]);
 
   const toggleLoadingPage = (state: boolean) => {
     setIsLoading(state);
@@ -134,6 +136,7 @@ export const Report = () => {
   // If weekTravelDay changes, do this...
   React.useEffect(() => {
     let didCancel = false;
+    setShowTotalHours(false);
     const setRecentIssuesWithinRange = async () => {
       // Use Friday as limit for the query
       const toDate: String = formatDate(currentWeekArray[4], dateFormat);
@@ -466,9 +469,7 @@ export const Report = () => {
   };
 
   const handleWeekTravel = (newDay: Date) => {
-    setWeekTravelDay(newDay);
-    setCurrentWeekArray(getFullWeek(newDay));
-    setShowTotalHours(false);
+    navigate(weekPath(newDay));
   };
 
   const addIssueActivityHandler = async (pair: IssueActivityPair) => {

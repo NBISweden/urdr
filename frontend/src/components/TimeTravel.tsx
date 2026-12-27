@@ -1,26 +1,13 @@
 import "../index.css";
-import React, { useState, forwardRef } from "react";
-import { getISOWeek, getISOWeekYear } from "date-fns";
+import React, { forwardRef } from "react";
+import { addWeeks, getISOWeek } from "date-fns";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
 import left from "../icons/caret-left-fill.svg";
 import right from "../icons/caret-right-fill.svg";
-import { useNavigate } from "react-router-dom";
 import { isWeekday } from "../utils";
 import { enGB } from "date-fns/locale/en-GB";
 
-/*
-TimeTravel
-Provide a date picker with navigation buttons on each side for switching weeks.
-
-Parameters & properties:
-- weekTravelDay    = the last day of the displayed week
-- onWeekTravel     = any day in the week to be displayed?
-- currentWeekArray = a list of the dates in the displayed week
-- currentWeek      = the number of the current/displayed week
-
-Rendering is triggered by changing currentWeek (using setCurrentWeek()).
-*/
 export const TimeTravel = ({
   weekTravelDay,
   onWeekTravel,
@@ -30,49 +17,14 @@ export const TimeTravel = ({
   onWeekTravel: (newDay: Date) => void;
   currentWeekArray: Date[];
 }) => {
-  // Week number is calculated from weekTravelDay
-  const [currentWeek, setCurrentWeek] = useState<number>(
-    getISOWeek(weekTravelDay)
-  );
-  // Change current week if weekTravelDay has changed.
-  // This is needed to make the datepicker respond to browser back- and forward-button navigation.
-  React.useEffect(() => {
-    setCurrentWeek(getISOWeek(weekTravelDay));
-  }, [weekTravelDay]);
+  const currentWeek = getISOWeek(weekTravelDay);
 
-  // For navigation according to week number
-  const navigate = useNavigate();
-
-  // Date changed using the date picker
-  // Year for the url must be calculated w getISOWeekYear to handle year transitions.
   const handleDateChange = (dates: [Date | null, Date | null]) => {
-    if (!dates[0]) return;
-    setCurrentWeek(getISOWeek(dates[0]));
-    onWeekTravel(dates[0]);
-    navigate(`/report/${getISOWeekYear(dates[0])}/${getISOWeek(dates[0])}`);
+    if (dates[0]) onWeekTravel(dates[0]);
   };
 
-  // Click on previous week button.
-  // Calculate new date for end-of-week and set new week number based on that.
-  // Year for the url must be calculated w getISOWeekYear to handle year transitions.
-  const previousWeeksClickHandle = () => {
-    const nextDate = new Date(
-      weekTravelDay.setDate(weekTravelDay.getDate() - 7)
-    );
-    onWeekTravel(nextDate);
-    setCurrentWeek(getISOWeek(nextDate));
-    navigate(`/report/${getISOWeekYear(nextDate)}/${getISOWeek(nextDate)}`);
-  };
-
-  // Click on next week button
-  const nextWeeksClickHandle = () => {
-    const nextDate = new Date(
-      weekTravelDay.setDate(weekTravelDay.getDate() + 7)
-    );
-    onWeekTravel(nextDate);
-    setCurrentWeek(getISOWeek(nextDate));
-    navigate(`/report/${getISOWeekYear(nextDate)}/${getISOWeek(nextDate)}`);
-  };
+  const previousWeeksClickHandle = () => onWeekTravel(addWeeks(weekTravelDay, -1));
+  const nextWeeksClickHandle = () => onWeekTravel(addWeeks(weekTravelDay, 1));
 
   // Date picker
   const CustomDatePickerInput = forwardRef<
