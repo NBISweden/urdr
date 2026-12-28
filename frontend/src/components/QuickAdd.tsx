@@ -240,8 +240,7 @@ export const QuickAdd = ({
     if (event.key == "ArrowUp" || event.key == "ArrowDown") {
       let sugLen = getSuggestionsLength();
       if (sugLen > 0) {
-        let suggestionIndex = 0;
-        event.key == "ArrowUp" ? sugLen - 1 : 0;
+        const suggestionIndex = event.key === "ArrowUp" ? sugLen - 1 : 0;
 
         focusSuggestion(suggestionIndex);
       }
