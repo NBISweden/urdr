@@ -666,6 +666,24 @@ export const Report = () => {
   };
 
   const issueInputRef = useRef<HTMLInputElement>(null);
+  const spreadsheetRef = useRef<HTMLElement>(null);
+  const footerRef = useRef<HTMLDivElement>(null);
+
+  // Quick Add wraps on narrow screens and the unsaved warning can resize the footer.
+  useEffect(() => {
+    const sheet = spreadsheetRef.current;
+    const footer = footerRef.current;
+    if (!sheet || !footer) return;
+
+    const observer = new ResizeObserver(([entry]) => {
+      sheet.style.setProperty(
+        "--footer-height",
+        `${entry.borderBoxSize[0].blockSize}px`
+      );
+    });
+    observer.observe(footer, { box: "border-box" });
+    return () => observer.disconnect();
+  }, []);
 
   if (context.user === null) return <></>;
 
@@ -693,6 +711,7 @@ export const Report = () => {
           <HeaderUser username={context.user ? context.user.login : ""} />
         </header>
         <main
+          ref={spreadsheetRef}
           className="spreadsheet"
           onKeyDown={(e) => {
             if (e.key.toLowerCase() === "s" && e.ctrlKey) {
@@ -896,7 +915,7 @@ export const Report = () => {
             </div>
           </section>
         </main>
-        <div className="footer">
+        <div className="footer" ref={footerRef}>
           <section className="footer-container">
             <QuickAdd
               addIssueActivity={addIssueActivityHandler}
